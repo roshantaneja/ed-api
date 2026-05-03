@@ -1,0 +1,42 @@
+# systemd unit: Ed MCP server (HTTP transport for remote + SSH tunnel).
+#
+# Install (edit paths first):
+#   sudo cp deploy/ed-mcp.service /etc/systemd/system/ed-mcp.service
+#   sudo sed -i 's|/opt/ed-api|/your/actual/ed-api/path|g' /etc/systemd/system/ed-mcp.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ed-mcp.service
+#
+# Secrets: put ED_API_KEY=... in /opt/ed-api/.env (chmod 600) or use Environment= lines.
+# After reboot: service starts automatically (enabled + WantedBy=multi-user.target).
+
+[Unit]
+Description=Ed Discussion MCP server (FastMCP)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/ed-api
+
+# API token and optional ED_API_BASE
+EnvironmentFile=-/opt/ed-api/.env
+
+# Remote deployment: HTTP MCP on loopback; use `ssh -L 8787:127.0.0.1:8787 user@host`
+Environment=ED_MCP_TRANSPORT=streamable-http
+Environment=ED_MCP_HOST=127.0.0.1
+Environment=ED_MCP_PORT=8787
+
+ExecStart=/opt/ed-api/scripts/ed-mcp-start.sh
+
+Restart=always
+RestartSec=2
+# Allow unlimited restart attempts after crashes or reboot
+StartLimitIntervalSec=0
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
